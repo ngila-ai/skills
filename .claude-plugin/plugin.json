@@ -1,0 +1,12 @@
+{
+  "name": "ngila",
+  "version": "1.0.0",
+  "description": "Agent skills for building with the Ngila System One API.",
+  "author": {
+    "name": "Ngila",
+    "url": "https://ngila.ai"
+  },
+  "homepage": "https://ngila.ai",
+  "repository": "https://github.com/ngila-ai/skills",
+  "license": "MIT"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "ngila-ai",
+  "description": "Agent skills for building with the Ngila System One API.",
+  "owner": {
+    "name": "Ngila",
+    "url": "https://ngila.ai"
+  },
+  "plugins": [
+    {
+      "name": "ngila",
+      "description": "Full context on the Ngila API: question types, architectural patterns, and best practices",
+      "source": "./"
+    }
+  ]
+}
