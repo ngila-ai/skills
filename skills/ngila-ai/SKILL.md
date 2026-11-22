@@ -2,7 +2,7 @@
 name: ngila-ai
 license: MIT
 description: >
-  Ngila integration craft for System One models (sometimes called Decision Models) such as ngila-decision,
+  Ngila integration craft for System One models (sometimes called Decision Models) such as ngila-judge,
   which answer typed questions about text, images, and application state with calibrated
   probabilities. Use when building, reviewing, or debugging code that calls Ngila; when writing
   its questions or state; when replacing an LLM prompt-and-parse step, keyword matching, or a
@@ -12,9 +12,9 @@ description: >
 
 # Build with Ngila
 
-Ngila's **ngila-decision**, a System One model trained with RLCD, answers typed questions about state your
+Ngila's **ngila-judge**, a System One model trained with RLCD, answers typed questions about state your
 application supplies. State is the text, images, and application data your code sends with a
-request. ngila-decision can answer a Choice among options, a Noul (the probability that a statement is true), a
+request. ngila-judge can answer a Choice among options, a Noul (the probability that a statement is true), a
 Score on levels you describe, a Box locating a region in an image, or a Span extracting matching text passages. Each answer comes back as
 typed data with calibrated probabilities, for your code to use.
 
@@ -22,14 +22,14 @@ The rest of this skill is guidance: patterns that tend to produce reliable integ
 is absolute. Models change, applications differ, and edge cases exist. When a situation calls for
 something else, test the alternative and use your judgment.
 
-## Judgments from ngila-decision, decisions in code
+## Judgments from ngila-judge, decisions in code
 
-Integrations tend to work best when ngila-decision makes the judgments and code decides what to do with
-them. Think of each decision as a **truth table**. ngila-decision supplies the inputs, such as "Does the
+Integrations tend to work best when ngila-judge makes the judgments and code decides what to do with
+them. Think of each decision as a **truth table**. ngila-judge supplies the inputs, such as "Does the
 customer sound frustrated?" or "Which product is the message about?". Code holds the logic that
 maps those inputs to an action.
 
-A question that asks ngila-decision to make the decision, such as "Should this ticket be escalated?" or "What
+A question that asks ngila-judge to make the decision, such as "Should this ticket be escalated?" or "What
 should the agent do next?", usually means the question is at the wrong layer. Instead, break the
 decision into the judgments it depends on, and write the decision itself in code, where it's
 visible and testable. Writing out the table often shows gaps in the business logic too. A
@@ -55,7 +55,7 @@ Read the key from the server environment. This example asks for two independent 
 curl --fail-with-body https://api.ngila.ai/v1/systemone \
   -H "Authorization: Bearer $NGILA_API_KEY" \
   -H 'Content-Type: application/json' \
-  -d '{"model":"ngila-decision","state":{"message":"I paid twice for the same order."},"questions":{"queue":{"type":"choice","instructions":"Which team handles the message?","criteria":{"billing":"Charges or invoices","shipping":"Delivery or tracking"}},"duplicate":{"type":"noul","instructions":"Does the customer report being charged twice?"}}}'
+  -d '{"model":"ngila-judge","state":{"message":"I paid twice for the same order."},"questions":{"queue":{"type":"choice","instructions":"Which team handles the message?","criteria":{"billing":"Charges or invoices","shipping":"Delivery or tracking"}},"duplicate":{"type":"noul","instructions":"Does the customer report being charged twice?"}}}'
 ```
 
 Use `answers.queue.choice` for the selected label, `answers.queue.probabilities` for the distribution, and `answers.duplicate.noul` for the probability of a duplicate charge. Check `usage.input_tokens` for metering. Keep the key out of browser code and logs.
@@ -170,7 +170,7 @@ Use Span when the caller needs the actual text and its location, including repea
 
 ```json
 {
-  "model": "ngila-decision",
+  "model": "ngila-judge",
   "state": {"minutes": ["📋 The meeting was chaired by Alice Johnson.", "The report was prepared by Robert Miller."]},
   "questions": {
     "names": {"type": "span", "instructions": "Find all personal names in the meeting notes. Return the full name of each person."}
@@ -212,7 +212,7 @@ like in your use case; another calculation over them may suit it better.
 
 ### Probabilities and thresholds
 
-- **A probability is the likelihood that an answer is correct.** ngila-decision isn't a calculator for
+- **A probability is the likelihood that an answer is correct.** ngila-judge isn't a calculator for
   probability problems. Ask it for judgments, and do any math on odds or probabilities in code. A
   Noul near 0.5 usually means the state doesn't settle the question.
 - **The top answer is a good default**: the Choice's top option, or the Score's position.
