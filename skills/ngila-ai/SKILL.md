@@ -15,7 +15,7 @@ description: >
 Ngila's **ngila-decision**, a System One model trained with RLCD, answers typed questions about state your
 application supplies. State is the text, images, and application data your code sends with a
 request. ngila-decision can answer a Choice among options, a Noul (the probability that a statement is true), a
-Score on levels you describe, or a Box that locates something in an image. Each answer comes back as
+Score on levels you describe, a Box locating a region in an image, or a Span extracting matching text passages. Each answer comes back as
 typed data with calibrated probabilities, for your code to use.
 
 The rest of this skill is guidance: patterns that tend to produce reliable integrations. None of it
@@ -163,6 +163,24 @@ about what might make something fraud or spam. Each question tends to work best 
 - **Use a Noul per statement when more than one can be true.** A Choice picks one option, so a
   message that is both a refund request and a complaint forces it to split probability between the
   two. Separate Nouls let each one be true on its own.
+
+### Extract source text with Span
+
+Use Span when the caller needs the actual text and its location, including repeated matches across several fields. Ask one question per kind of passage. Specify whether punctuation, titles or units belong inside the match. For example:
+
+```json
+{
+  "model": "ngila-decision",
+  "state": {"minutes": ["📋 The meeting was chaired by Alice Johnson.", "The report was prepared by Robert Miller."]},
+  "questions": {
+    "names": {"type": "span", "instructions": "Find all personal names in the meeting notes. Return the full name of each person."}
+  }
+}
+```
+
+A Span question accepts only `type` and `instructions`. The model searches string values in state. Read `answers.names.spans` for zero or more matches. Each match contains a JSON Pointer `path`, inclusive `start`, exclusive `end`, verbatim `text`, and a per-match `confidence`. An empty pointer selects a root string. Decode `~1` and `~0` in pointer tokens when resolving nested fields.
+
+Offsets count Unicode code points. For the first meeting note, Python's `source[29:42]` and JavaScript's `Array.from(source).slice(29, 42).join("")` both yield `Alice Johnson`. Group matches by path when highlighting. When editing the source, process later offsets first. The outer confidence estimates whether any matching text exists; use each match's confidence to review individual extractions. Test empty results, near misses and boundary accuracy. See the [Span reference](https://ngila.ai/docs/primitives/span).
 
 ## Compose requests
 
