@@ -36,6 +36,15 @@ visible and testable. Writing out the table often shows gaps in the business log
 combination of judgments with no defined outcome is a design question about the system, and it is
 best settled in code.
 
+## Install a server-side SDK
+
+Use [Ngila SDKs](https://github.com/ngila-ai/sdk) version 0.1.0 or newer. Set `NGILA_API_KEY` in the server environment.
+
+- Python 3.9+ — run `python -m pip install -U ngila` and use `from ngila import NgilaClient, image, audio, video`. A local `ngila.py` takes precedence over the installed package.
+- Node.js 22.13+ — run `npm install ngila` and use `import { NgilaClient, noul, image, audio, video } from "ngila"`. TypeScript declarations are included.
+
+If the project uses the standalone download, keep its local import path and check its version before adopting new features.
+
 ## Live docs
 
 The live docs are the source of truth for request syntax, SDKs, question types, limits, and current
