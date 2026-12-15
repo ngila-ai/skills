@@ -31,6 +31,10 @@ Ask your agent, for example:
 
 > Use Ngila to route incoming support tickets by department, with human review for uncertain decisions.
 
+> Use Ngila to check whether the mug shown in a packing video and the color spoken aloud match the written order.
+
+See the [audio and video examples](skills/ngila-ai/SKILL.md#audio-video-and-text) for recording analysis, visual checks, and joint judgments using video, synchronized sound, and text.
+
 In Claude Code, you can explicitly invoke the plugin skill with `/ngila:ngila-ai`.
 
 | Skill | Purpose |

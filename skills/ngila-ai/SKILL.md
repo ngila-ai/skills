@@ -3,8 +3,8 @@ name: ngila-ai
 license: MIT
 description: >
   Ngila integration craft for System One models (sometimes called Decision Models) such as ngila-judge,
-  which answer typed questions about text, images, and application state with calibrated
-  probabilities. Use when building, reviewing, or debugging code that calls Ngila; when writing
+  which answer typed questions about text, images, audio, video, and application state with calibrated
+  probabilities. Use for joint analysis of video frames, synchronized sound, and text, or when building, reviewing, or debugging code that calls Ngila; when writing
   its questions or state; when replacing an LLM prompt-and-parse step, keyword matching, or a
   brittle heuristic with a typed question; or when brainstorming where programmable common sense
   fits in an app.
@@ -13,7 +13,7 @@ description: >
 # Build with Ngila
 
 Ngila's **ngila-judge**, a System One model trained with RLCD, answers typed questions about state your
-application supplies. State is the text, images, and application data your code sends with a
+application supplies. State is the text, images, audio, video, and application data your code sends with a
 request. ngila-judge can answer a Choice among options, a Noul (the probability that a statement is true), a
 Score on levels you describe, a Box locating a region in an image, or a Span extracting matching text passages. Each answer comes back as
 typed data with calibrated probabilities, for your code to use.
@@ -60,11 +60,65 @@ curl --fail-with-body https://api.ngila.ai/v1/systemone \
 
 Use `answers.queue.choice` for the selected label, `answers.queue.probabilities` for the distribution, and `answers.duplicate.noul` for the probability of a duplicate charge. Check `usage.input_tokens` for metering. Keep the key out of browser code and logs.
 
+## Audio, video, and text
+
+Put each recording or clip in `assets`. Use its exact key as a standalone value in `state`.
+Audio and video references in `instructions` or `criteria` return HTTP 400. The Python
+examples use the [Ngila client](https://ngila.ai/docs/sdk/python) with `NGILA_API_KEY` set.
+
+### Listen to a recording
+
+```python
+from ngila import NgilaClient, audio
+
+reply = NgilaClient().system_one(
+    state={"call": "<call>"},
+    assets={"<call>": audio("call.mp3")},
+    questions={"callback": {"type": "noul", "instructions": "Does the caller ask for a callback?"}},
+)
+print(reply["answers"]["callback"]["noul"])
+```
+
+### Check the picture, synchronized sound, and a written order
+
+Use a silent clip for visual evidence alone. Keep the original soundtrack when timing
+matters. One video asset carries both streams. In this example, `visible` checks the
+picture, `timed` connects speech to an action, and `matches` also needs the written order.
+
+```python
+from ngila import NgilaClient, video
+
+reply = NgilaClient().system_one(
+    state={"clip": "<clip>", "order": "One blue mug"},
+    assets={"<clip>": video("packing.mp4")},
+    questions={
+        "visible": {"type": "noul", "instructions": "Is a mug placed in the box?"},
+        "timed": {"type": "noul", "instructions": "Does the packer say the color while holding up the mug?"},
+        "matches": {"type": "noul", "instructions": "Do the mug shown and the color spoken aloud both match the written order?"},
+    },
+)
+print(reply["answers"]["matches"]["noul"])
+```
+
+Use **Noul**, **Choice**, or **Score** for media judgments. **Span** searches only text
+supplied in state, such as a transcript. It cannot transcribe speech. **Box** returns
+HTTP 400 with audio or video. For localization, send a still image in a separate request.
+
+For raw JSON, each entry in `assets` needs `type` (`audio` or `video`), `format` (such as
+`mp3` or `mp4`), and `data_base64`. The client handles multipart uploads. Each file must
+be 0.5–120 seconds and at most 16 MiB. The full request must fit in 32 MiB, including
+encoding overhead. Trim long recordings around the event of interest.
+
+- [Audio](https://ngila.ai/docs/audio) accepts PCM WAV, FLAC, or MP3 at 8–48 kHz.
+- [Video](https://ngila.ai/docs/video) accepts MP4, MOV, WebM, or MKV. Check codec support,
+  use at most four clips per request, and keep each side within 128–1280 pixels,
+  the frame within 921,600 pixels, and the frame rate at or below 30 fps.
+
 ## Workflow
 
 1. **Start from the decision logic.** Begin with what the application will show, select, change,
    or hand off. Sketch the truth table or rules that decide it, and list the inputs they need.
-   Inputs that need an understanding of language or images make good questions. Arithmetic, dates,
+   Inputs that need an understanding of language, images, sound, or video make good questions. Arithmetic, dates,
    exact lookups, and policy usually belong in code. Aim for every question to feed the table, and
    give every combination of answers an outcome, including the case where a Noul lands between your
    thresholds. If code alone can already make the decision reliably, tell the user.
@@ -124,8 +178,8 @@ about what might make something fraud or spam. Each question tends to work best 
   their goal: "Which of these files does the user want copied?" rather than "Which of these names
   the main input?".
 - **Name the subject directly.** "Where is the coffee mug in `photo`?" reads better than "Where is
-  `target` in `photo`?" with the target defined somewhere else. Context that only one question
-  needs, including an image, usually fits best in that question's instructions (the question text)
+  `target` in `photo`?" with the target defined somewhere else. Text or an image that only one question
+  needs usually fits best in that question's instructions (the question text)
   or its criteria (the descriptions of its options, its levels, or what yes and no mean). Context
   that many questions share can go in the state once, and each question can refer to it by its
   exact path in backticks. When you ask the same question about many items, it usually works better
